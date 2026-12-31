@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Minha Estante</title><meta name="theme-color" content="#1f5c4d">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css"></head><body>
+<header><h1>Minha Estante</h1><button id="novo" class="pri">Adicionar livro</button></header>
+<nav><button data-aba="livros">Livros</button><button data-aba="stats">Estatísticas</button><button data-aba="backup">Backup</button></nav>
+<main>
+<section id="livros">
+<input id="q" type="search" placeholder="Buscar por título, autor ou anotação" aria-label="Buscar">
+<div class="filtros"><select id="fStatus" aria-label="Status"></select><select id="fNota" aria-label="Avaliação"></select><select id="fGenero" aria-label="Gênero"></select><select id="fAno" aria-label="Ano de término"></select><select id="fRegiao" aria-label="Região"></select><select id="ordem" aria-label="Ordenar"><option value="titulo">Título A–Z</option><option value="autor">Autor A–Z</option><option value="dataTermino">Lidos recentemente</option><option value="dataAdicao">Adicionados recentemente</option><option value="nota">Maior nota</option></select></div>
+<div class="barra"><span id="conta"></span><label><input type="checkbox" id="fFav"> Favoritos</label><button id="limpar">Limpar</button><button id="modo"></button></div>
+<div id="lista"></div>
+</section>
+<section id="stats" hidden></section>
+<section id="backup" hidden>
+<p>Seus dados ficam salvos só neste navegador. Exporte um backup de vez em quando e use o mesmo arquivo para passar os livros entre computador e celular.</p>
+<button id="exportar" class="pri">Exportar backup (JSON)</button>
+<label class="arq">Importar backup (JSON)<input type="file" id="impJson" accept=".json,application/json"></label>
+<small>Substitui a biblioteca deste aparelho pelo conteúdo do arquivo.</small>
+<label class="arq">Importar CSV do Notion<input type="file" id="impCsv" accept=".csv,text/csv"></label>
+<small>Adiciona livros novos e atualiza os existentes. Não apaga livros, resenhas nem anotações. Campos preenchidos no CSV prevalecem.</small>
+</section>
+</main>
+<dialog id="dlg"></dialog><div id="aviso" role="status"></div>
+<script src="data.js"></script><script src="app.js"></script>
+</body></html>
