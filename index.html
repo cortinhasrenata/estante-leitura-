@@ -1,16 +1,19 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Minha Estante</title><meta name="theme-color" content="#1f5c4d">
+<title>Minha Estante</title><meta name="theme-color" content="#1b2a41">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="styles.css"></head><body>
 <header><h1>Minha Estante</h1><button id="novo" class="pri">Adicionar livro</button></header>
 <nav><button data-aba="livros">Livros</button><button data-aba="stats">Estatísticas</button><button data-aba="backup">Backup</button></nav>
 <main>
 <section id="livros">
+<div id="agora"></div>
+<div id="kpis" class="kpis"></div>
+<div id="chips" class="chips" role="group" aria-label="Categorias"><button data-s="">Todos</button><button data-s="Lido">Lidos</button><button data-s="Na fila">Na fila</button></div>
 <input id="q" type="search" placeholder="Buscar por título, autor ou anotação" aria-label="Buscar">
-<div class="filtros"><select id="fStatus" aria-label="Status"></select><select id="fNota" aria-label="Avaliação"></select><select id="fGenero" aria-label="Gênero"></select><select id="fAno" aria-label="Ano de término"></select><select id="fRegiao" aria-label="Região"></select><select id="ordem" aria-label="Ordenar"><option value="titulo">Título A–Z</option><option value="autor">Autor A–Z</option><option value="dataTermino">Lidos recentemente</option><option value="dataAdicao">Adicionados recentemente</option><option value="nota">Maior nota</option></select></div>
-<div class="barra"><span id="conta"></span><label><input type="checkbox" id="fFav"> Favoritos</label><button id="limpar">Limpar</button><button id="modo"></button></div>
+<div class="filtros"><select id="fStatus" aria-label="Status"></select><select id="fNota" aria-label="Avaliação"></select><select id="fGenero" aria-label="Gênero"></select><select id="fAno" aria-label="Ano de término"></select><select id="fRegiao" aria-label="Região"></select><select id="ordem" aria-label="Ordenar"><option value="dataTermino">Data de término</option><option value="titulo">Título A–Z</option><option value="autor">Autor A–Z</option><option value="dataAdicao">Adicionados recentemente</option><option value="nota">Maior nota</option></select></div>
+<div class="barra"><span id="conta"></span><label><input type="checkbox" id="fFav"> Favoritos</label><button id="limpar">Limpar</button><button id="inverter" class="leve"></button><button id="modo"></button></div>
 <div id="lista"></div>
 </section>
 <section id="stats" hidden></section>
@@ -23,6 +26,6 @@
 <small>Adiciona livros novos e atualiza os existentes. Não apaga livros, resenhas nem anotações. Campos preenchidos no CSV prevalecem.</small>
 </section>
 </main>
-<dialog id="dlg"></dialog><div id="aviso" role="status"></div>
+<dialog id="dlg"></dialog><div id="aviso" role="status"></div><div id="dica" role="tooltip" hidden></div>
 <script src="data.js"></script><script src="app.js"></script>
 </body></html>

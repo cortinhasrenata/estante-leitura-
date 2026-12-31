@@ -9,7 +9,7 @@ const estrelas=n=>n?'★'.repeat(n)+'☆'.repeat(5-n):'';
 const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const limpo=b=>({id:String(b.id||novoId()),titulo:String(b.titulo||'Sem título'),autor:String(b.autor||''),status:String(b.status||''),nota:Math.min(5,Math.max(0,Math.round(+b.nota||0))),generos:lista(b.generos),regioes:lista(b.regioes),favorito:!!b.favorito,formato:String(b.formato||''),paginas:Math.max(0,+b.paginas||0),dataInicio:String(b.dataInicio||''),dataTermino:String(b.dataTermino||''),dataAdicao:String(b.dataAdicao||''),link:String(b.link||''),resenha:String(b.resenha||''),anotacoes:String(b.anotacoes||'')});
 
-let livros,bloqueado=false,modo='estante';
+let livros,bloqueado=false,modo='estante',invertido=false;
 try{const s=localStorage.getItem(KEY);livros=(s?JSON.parse(s):SEED).map(limpo);modo=localStorage.getItem(KEY+'.modo')||modo}
 catch(e){livros=SEED.map(limpo);bloqueado=true}
 function aviso(t){$('#aviso').textContent=t;clearTimeout(aviso.t);aviso.t=setTimeout(()=>$('#aviso').textContent='',5000)}
@@ -31,25 +31,42 @@ function filtros(){
 function render(){
  const q=norm($('#q').value),st=$('#fStatus').value,n=$('#fNota').value,g=$('#fGenero').value,a=$('#fAno').value,r=$('#fRegiao').value,fav=$('#fFav').checked,o=$('#ordem').value;
  const v=livros.filter(b=>(!q||norm([b.titulo,b.autor,b.resenha,b.anotacoes].join(' ')).includes(q))&&(!st||b.status===st)&&(n===''||b.nota===+n)&&(!g||b.generos.includes(g))&&(!a||b.dataTermino.startsWith(a))&&(!r||b.regioes.includes(r))&&(!fav||b.favorito))
-  .sort((x,y)=>(o==='nota'?y.nota-x.nota:o.startsWith('data')?y[o].localeCompare(x[o]):x[o].localeCompare(y[o],'pt'))||x.titulo.localeCompare(y.titulo,'pt'));
+  .sort((x,y)=>(o==='dataTermino'?(!x[o])-(!y[o])||(invertido?x[o].localeCompare(y[o]):y[o].localeCompare(x[o])):o==='nota'?y.nota-x.nota:o.startsWith('data')?y[o].localeCompare(x[o]):x[o].localeCompare(y[o],'pt'))||x.titulo.localeCompare(y.titulo,'pt'));
  $('#conta').textContent=v.length+(v.length===1?' livro':' livros');
  $('#modo').textContent=modo==='estante'?'Ver em lista':'Ver em estante';
  $('#lista').className=modo;
+ $('#inverter').hidden=o!=='dataTermino';$('#inverter').textContent=invertido?'↑ Mais antigos':'↓ Mais recentes';
+ document.querySelectorAll('#chips button').forEach(c=>c.setAttribute('aria-pressed',c.dataset.s===st));
+ topo();
  $('#lista').innerHTML=v.map(b=>{
-  if(modo==='estante'){const h=[...(b.generos[0]||b.titulo)].reduce((s,c)=>(s*31+c.charCodeAt(0))%360,7);
-   return `<button class="livro" data-id="${esc(b.id)}"><span class="capa" style="--h:${h}"><b>${esc(b.titulo.length>55?b.titulo.slice(0,52)+'…':b.titulo)}</b><small>${esc(b.autor)}<br>${b.favorito?'♥ ':''}${b.nota?'★ '+b.nota:esc(b.status)}</small></span></button>`}
+  if(modo==='estante'){const h=[...(b.generos[0]||b.titulo)].reduce((s,c)=>(s+c.charCodeAt(0))%6,0);
+   return `<button class="livro" data-id="${esc(b.id)}"><span class="capa" data-cor="${h}"><b>${esc(b.titulo.length>55?b.titulo.slice(0,52)+'…':b.titulo)}</b><small>${esc(b.autor)}<br>${b.favorito?'♥ ':''}${b.nota?'★ '+b.nota:esc(b.status)}</small></span></button>`}
   return `<button class="linha" data-id="${esc(b.id)}"><b>${b.favorito?'♥ ':''}${esc(b.titulo)}</b><small>${esc(b.autor||'Autor não informado')}</small><small>${esc(b.status)} <span class="estrelas">${estrelas(b.nota)}</span> ${br(b.dataTermino)}</small></button>`
  }).join('')||'<p>Nenhum livro encontrado. Limpe os filtros ou adicione um livro.</p>';
 }
+const num=n=>n.toLocaleString('pt-BR');
+const plural=(n,s)=>num(n)+' '+s+(n===1?'':'s');
+function cartoesPrincipais(){
+ const ano=$('#fAno').value||String(new Date().getFullYear());
+ const l=livros.filter(b=>b.status==='Lido'&&b.dataTermino.startsWith(ano)),com=l.filter(b=>b.paginas>0);
+ const pag=com.reduce((s,b)=>s+b.paginas,0);
+ return `<div class="kpi a"><b>${num(l.length)}</b><span>Livros lidos em ${esc(ano)}</span></div><div class="kpi b"><b>${com.length?num(pag):'–'}</b><span>Páginas lidas em ${esc(ano)}</span><small>${com.length} de ${plural(l.length,'livro')} com páginas informadas</small></div>`;
+}
+function topo(){
+ $('#kpis').innerHTML=cartoesPrincipais();
+ const l=livros.filter(b=>b.status==='Lendo');
+ $('#agora').innerHTML=`<div class="agora"><h2>Lendo agora</h2>${l.map(b=>`<div class="atual"><button class="abrir" data-id="${esc(b.id)}"><b>${esc(b.titulo)}</b><span>${esc(b.autor||'Autor não informado')}</span><span>${[b.paginas?num(b.paginas)+' páginas':'Páginas não informadas',b.dataInicio?'iniciado em '+br(b.dataInicio):''].filter(Boolean).join(', ')}</span></button><button data-editar="${esc(b.id)}">Editar</button></div>`).join('')||'<p>Nenhum livro em leitura. Para destacar um aqui, mude o status dele para “Lendo”.</p>'}</div>`;
+}
 function stats(){
- const c=s=>livros.filter(b=>b.status===s).length,notas=livros.filter(b=>b.nota);
- const ano=String(new Date().getFullYear());
- const cartoes=[['Lidos',c('Lido')],['Lidos em '+ano,livros.filter(b=>b.status==='Lido'&&b.dataTermino.startsWith(ano)).length],['Em andamento',c('Lendo')],['Na fila',c('Na fila')],['Desejados',c('Desejados')],['Em pausa',c('Pausa')],['Abandonados',c('Abandonei')],['Média das notas',notas.length?(notas.reduce((s,b)=>s+b.nota,0)/notas.length).toFixed(1).replace('.',','):'–'],['Favoritos',livros.filter(b=>b.favorito).length],['Total',livros.length]];
- const grafico=(t,f,porChave,base=livros)=>{const m={};base.forEach(b=>f(b).filter(Boolean).forEach(k=>m[k]=(m[k]||0)+1));
-  const e=Object.entries(m).sort((a,b)=>porChave?b[0].localeCompare(a[0]):b[1]-a[1]).slice(0,porChave?40:10),max=Math.max(...e.map(x=>x[1]));
-  return `<h2>${t}</h2>`+e.map(([k,n])=>`<div class="g"><span>${esc(k)}</span><i style="width:${n/max*100}%"></i><span>${n}</span></div>`).join('')};
- const lidos=livros.filter(b=>b.status==='Lido');
- $('#stats').innerHTML='<div class="num">'+cartoes.map(([t,n])=>`<div><b>${n}</b>${t}</div>`).join('')+'</div>'+grafico('Lidos por ano',b=>[b.dataTermino.slice(0,4)],true,lidos)+grafico('Gêneros mais lidos',b=>b.generos,false,lidos)+grafico('Regiões',b=>b.regioes,false,lidos)+grafico('Formatos',b=>[b.formato],false,lidos);
+ const c=s=>livros.filter(b=>b.status===s).length,notas=livros.filter(b=>b.nota),lidos=livros.filter(b=>b.status==='Lido');
+ const cartoes=[['Lidos no total',lidos.length],['Páginas lidas no total',num(lidos.reduce((s,b)=>s+b.paginas,0))],['Em andamento',c('Lendo')],['Na fila',c('Na fila')],['Desejados',c('Desejados')],['Em pausa',c('Pausa')],['Abandonados',c('Abandonei')],['Média das notas',notas.length?(notas.reduce((s,b)=>s+b.nota,0)/notas.length).toFixed(1).replace('.',','):'–'],['Favoritos',livros.filter(b=>b.favorito).length],['Livros na estante',livros.length]];
+ const conta=f=>{const m={};lidos.forEach(b=>f(b).filter(Boolean).forEach(k=>m[k]=(m[k]||0)+1));return Object.entries(m)};
+ const dica=(k,n)=>esc(`${k}: ${plural(n,'livro')} (${Math.round(n/lidos.length*100)}% dos lidos)`);
+ const barras=(t,f)=>{const e=conta(f).sort((a,b)=>b[1]-a[1]).slice(0,10),max=Math.max(1,...e.map(x=>x[1]));
+  return `<div class="grafico"><h2>${t}</h2>${e.map(([k,n])=>`<button class="g" data-dica="${dica(k,n)}"><span>${esc(k)}</span><b>${n}</b><i><i style="width:${n/max*100}%"></i></i></button>`).join('')||'<p>Sem dados.</p>'}</div>`};
+ const anos=conta(b=>[b.dataTermino.slice(0,4)]).sort((a,b)=>a[0].localeCompare(b[0])),max=Math.max(1,...anos.map(x=>x[1]));
+ $('#stats').innerHTML='<div class="kpis">'+cartoesPrincipais()+'</div><div class="num">'+cartoes.map(([t,n])=>`<div><b>${n}</b>${t}</div>`).join('')+'</div>'+`<div class="grafico"><h2>Lidos por ano</h2><div class="colunas">${anos.map(([k,n])=>`<button data-dica="${dica(k,n)}"><b>${n}</b><i style="height:${n/max*130}px"></i><span>${esc(k)}</span></button>`).join('')}</div></div>`+barras('Gêneros mais lidos',b=>b.generos)+barras('Regiões',b=>b.regioes)+barras('Formatos',b=>[b.formato]);
+ const col=$('.colunas');if(col)col.scrollLeft=col.scrollWidth;
 }
 function atualizar(){filtros();render();stats()}
 
@@ -124,10 +141,19 @@ arquivo('#impCsv',importarCSV);
 $('#novo').onclick=()=>formulario();
 $('#lista').onclick=e=>{const b=e.target.closest('[data-id]');if(b)detalhes(b.dataset.id)};
 dlg.addEventListener('close',()=>render());
-$('#livros').addEventListener('input',e=>{if(e.target.id!=='modo')render()});
-$('#limpar').onclick=()=>{$('#q').value='';document.querySelectorAll('.filtros select:not(#ordem)').forEach(s=>s.value='');$('#fFav').checked=false;render()};
+const porTermino=()=>{$('#ordem').value='dataTermino';invertido=false};
+$('#livros').addEventListener('input',e=>{if(['fStatus','fNota','fGenero','fAno','fRegiao','fFav'].includes(e.target.id))porTermino();render()});
+$('#chips').onclick=e=>{const s=e.target.dataset.s;if(s===undefined)return;$('#fStatus').value=s;porTermino();render()};
+$('#inverter').onclick=()=>{invertido=!invertido;render()};
+$('#agora').onclick=e=>{const a=e.target.closest('[data-id]'),ed=e.target.closest('[data-editar]');if(a)detalhes(a.dataset.id);else if(ed)formulario(livros.find(b=>b.id===ed.dataset.editar))};
+const esconder=()=>$('#dica').hidden=true;
+function mostrar(e){const a=e.target.closest('[data-dica]');if(!a)return esconder();const d=$('#dica'),r=a.getBoundingClientRect();d.textContent=a.dataset.dica;d.hidden=false;
+ d.style.left=Math.max(8,Math.min(innerWidth-d.offsetWidth-8,r.left+r.width/2-d.offsetWidth/2))+'px';d.style.top=Math.max(8,r.top-d.offsetHeight-6)+'px'}
+for(const ev of ['pointerover','focusin','click'])$('#stats').addEventListener(ev,mostrar);
+$('#stats').addEventListener('pointerleave',esconder);addEventListener('scroll',esconder,true);
+$('#limpar').onclick=()=>{$('#q').value='';document.querySelectorAll('.filtros select:not(#ordem)').forEach(s=>s.value='');$('#fFav').checked=false;porTermino();render()};
 $('#modo').onclick=()=>{modo=modo==='estante'?'linhas':'estante';try{localStorage.setItem(KEY+'.modo',modo)}catch(e){}render()};
-function aba(n){document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==n);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.aba===n));if(n==='stats')stats()}
+function aba(n){$('#dica').hidden=true;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==n);document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.aba===n));if(n==='stats')stats()}
 document.querySelector('nav').onclick=e=>{if(e.target.dataset.aba)aba(e.target.dataset.aba)};
 atualizar();aba('livros');
 if(bloqueado)salvar();
