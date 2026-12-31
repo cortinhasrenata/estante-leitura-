@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Minha Estante</title><meta name="theme-color" content="#1b2a41">
-<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="/manifest.json" crossorigin="use-credentials"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="styles.css"></head><body>
 <header><h1>Minha Estante</h1><button id="novo" class="pri">Adicionar livro</button></header>
 <nav><button data-aba="livros">Livros</button><button data-aba="stats">Estatísticas</button><button data-aba="backup">Backup</button></nav>
@@ -28,4 +28,5 @@
 </main>
 <dialog id="dlg"></dialog><div id="aviso" role="status"></div><div id="dica" role="tooltip" hidden></div>
 <script src="data.js"></script><script src="app.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js',{scope:'/',updateViaCache:'none'}).then(r=>r.update()).catch(e=>console.error('Service worker:',e));</script>
 </body></html>
